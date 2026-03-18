@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Hospital Management</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<h2>Add / Edit Patient</h2>
+
+<form id="patientForm">
+    Name: <input type="text" id="name"><br><br>
+    Age: <input type="number" id="age"><br><br>
+    Gender: <input type="text" id="gender"><br><br>
+    Phone: <input type="text" id="phone"><br><br>
+    Address: <input type="text" id="address"><br><br>
+    Blood Group: <input type="text" id="blood"><br><br>
+
+    <button type="submit">Save Patient</button>
+</form>
+
+<h2>All Patients</h2>
+
+<button onclick="loadPatients()">Load Patients</button>
+
+<table border="1" id="patientTable">
+    <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Age</th>
+        <th>Gender</th>
+        <th>Phone</th>
+        <th>Address</th>
+        <th>Blood Group</th>
+        <th>Action</th>
+    </tr>
+</table>
+
+<script>
+let editId = null;
+
+// ADD / UPDATE PATIENT
+document.getElementById("patientForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const data = {
+        full_name: document.getElementById("name").value,
+        age: parseInt(document.getElementById("age").value),
+        gender: document.getElementById("gender").value,
+        phone: document.getElementById("phone").value,
+        address: document.getElementById("address").value,
+        blood_group: document.getElementById("blood").value
+    };
+
+    let url = "http://127.0.0.1:8000/add-patient";
+    let method = "POST";
+
+    if (editId !== null) {
+        url = `http://127.0.0.1:8000/update-patient/${editId}`;
+        method = "PUT";
+    }
+
+    const response = await fetch(url, {
+        method: method,
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(data)
+    });
+
+    const result = await response.json();
+
+    if (result.message) {
+        alert(result.message);
+    } else {
+        alert("Something went wrong");
+    }
+
+    // reset form
+    document.getElementById("patientForm").reset();
+    editId = null;
+
+    loadPatients();
+});
+
+// LOAD PATIENTS
+async function loadPatients() {
+    const response = await fetch("http://127.0.0.1:8000/patients");
+    const result = await response.json();
+
+    const table = document.getElementById("patientTable");
+
+    table.innerHTML = `
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Age</th>
+            <th>Gender</th>
+            <th>Phone</th>
+            <th>Address</th>
+            <th>Blood Group</th>
+            <th>Action</th>
+        </tr>
+    `;
+
+    result.data.forEach(patient => {
+        const row = `
+        <tr>
+            <td>${patient[0]}</td>
+            <td>${patient[1]}</td>
+            <td>${patient[2]}</td>
+            <td>${patient[3]}</td>
+            <td>${patient[4]}</td>
+            <td>${patient[5]}</td>
+            <td>${patient[6]}</td>
+            <td>
+                <button onclick="editPatient(${patient[0]}, '${patient[1]}', ${patient[2]}, '${patient[3]}', '${patient[4]}', '${patient[5]}', '${patient[6]}')">Edit</button>
+                <button onclick="deletePatient(${patient[0]})">Delete</button>
+            </td>
+        </tr>
+        `;
+        table.innerHTML += row;
+    });
+}
+
+// EDIT PATIENT
+function editPatient(id, name, age, gender, phone, address, blood) {
+    document.getElementById("name").value = name;
+    document.getElementById("age").value = age;
+    document.getElementById("gender").value = gender;
+    document.getElementById("phone").value = phone;
+    document.getElementById("address").value = address;
+    document.getElementById("blood").value = blood;
+
+    editId = id;
+}
+
+// DELETE PATIENT
+async function deletePatient(id) {
+    const response = await fetch(`http://127.0.0.1:8000/delete-patient/${id}`, {
+        method: "DELETE"
+    });
+
+    const result = await response.json();
+
+    if (result.message) {
+        alert(result.message);
+    } else {
+        alert("Deleted successfully");
+    }
+
+    loadPatients();
+}
+</script>
+
+</body>
+</html>
